@@ -1,1 +1,2 @@
-export { RufloBridgeServer } from './server.js';
+import { RufloBridgeServer, RufloConfig } from './server.js';
+export { RufloBridgeServer, RufloConfig };

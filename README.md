@@ -4,6 +4,10 @@
 
 Interoperability layer between [Ruflo](https://github.com/ruvnet/ruflo) agent orchestration and OpenClaw ACP.
 
+## Status: ✅ Working
+
+Bridge server runs as MCP server, exposes Ruflo tools to OpenClaw agents.
+
 ## Architecture
 
 ```
@@ -12,55 +16,75 @@ OpenClaw Agent → MCP Bridge → Ruflo Router → Swarm → Agents → Memory
 
 ## Components
 
-### 1. Ruflo ACP Adapter (`adapter.ts`)
-- Launch Ruflo agents via `acpx --agent ruflo`
-- Translate OpenClaw MCP calls to Ruflo format
-- Handle authentication and session management
+### 1. MCP Bridge Server (`server.ts`)
+- Runs as stdio MCP server
+- Exposes 5 Ruflo tools to OpenClaw
+- Handles tool calls and returns formatted results
 
-### 2. MCP Bridge (`bridge.ts`)
-- Bidirectional MCP protocol translation
-- Tool schema mapping
-- Result format conversion
-
-### 3. Federation Gateway (`federation.ts`)
-- Cross-machine agent collaboration
-- Zero-trust federation protocol
-- Session state synchronization
+### 2. Tools Available
+- `ruflo_swarm_init` - Initialize agent swarm
+- `ruflo_agent_spawn` - Spawn a Ruflo agent
+- `ruflo_memory_store` - Store data in shared memory
+- `ruflo_memory_retrieve` - Retrieve from shared memory
+- `ruflo_federation_connect` - Connect to federated agent
 
 ## Setup
 
 ### Prerequisites
-- Ruflo instance (local or cloud)
+- Node.js 18+
 - OpenClaw with MCP support
 
-### Configuration
+### Install
+```bash
+git clone https://github.com/MaplesMcDepth/ruflo-openclaw-bridge.git
+cd ruflo-openclaw-bridge
+npm install
+npm run build
+```
+
+### Environment
 ```env
 RUFLO_API_URL=https://flo.ruv.io
 RUFLO_API_KEY=your-api-key
-OPENCLAW_MCP_URL=http://localhost:3000
 ```
 
 ## Usage
 
-### Launch Ruflo Agent
+### Run Bridge
 ```bash
-acpx --agent ruflo --task "Build a website"
+npm start
+# or
+node dist/server.js
 ```
 
-### Use Ruflo Tools from OpenClaw
+### From OpenClaw
 ```typescript
-const result = await mcp.callTool('ruflo.swarm_init', {
+// Initialize swarm
+const result = await mcp.callTool('ruflo_swarm_init', {
   topology: 'hierarchical',
-  maxAgents: 8
+  maxAgents: 8,
+  strategy: 'specialized'
 });
-```
 
-### Cross-Platform Session
-```typescript
-const session = await federation.createSession({
-  openclawAgent: 'maples',
-  rufloAgent: 'ruflo-worker-1',
-  sharedMemory: true
+// Spawn agent
+const agent = await mcp.callTool('ruflo_agent_spawn', {
+  name: 'worker-1',
+  role: 'worker',
+  skills: ['coding', 'testing']
+});
+
+// Store memory
+await mcp.callTool('ruflo_memory_store', {
+  key: 'project_status',
+  value: 'in_progress',
+  namespace: 'synthloop'
+});
+
+// Connect federation
+await mcp.callTool('ruflo_federation_connect', {
+  endpoint: 'https://flo.ruv.io',
+  agentId: 'remote-worker-1',
+  trustToken: 'abc123'
 });
 ```
 
@@ -83,12 +107,24 @@ const session = await federation.createSession({
 
 ## Implementation Status
 
-- [ ] Ruflo ACP adapter
-- [ ] MCP bridge
-- [ ] Federation gateway
-- [ ] Cross-platform session
+- [x] MCP bridge server
+- [x] Tool definitions (5 tools)
+- [x] Swarm initialization
+- [x] Agent spawning
+- [x] Memory store/retrieve
+- [x] Federation connect
+- [ ] Real Ruflo API integration
+- [ ] Bidirectional tool execution
+- [ ] Session federation
 - [ ] McDepth integrations
 - [ ] Documentation
+
+## Next Steps
+
+1. **Real Ruflo API:** Connect to actual Ruflo instance
+2. **Bidirectional:** OpenClaw tools available to Ruflo agents
+3. **Federation:** Cross-machine session sharing
+4. **Memory Bridge:** HNSW vector memory integration
 
 ## References
 

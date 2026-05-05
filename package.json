@@ -4,6 +4,9 @@
   "description": "Interoperability bridge between Ruflo and OpenClaw ACP",
   "main": "dist/index.js",
   "type": "module",
+  "bin": {
+    "ruflo-bridge": "dist/server.js"
+  },
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
